@@ -1,6 +1,6 @@
 from src.manager import Manager
 from src.models import Parameters
-
+import sys
 
 def print_section_header(title: str):
     """Print a formatted section header"""
@@ -62,7 +62,32 @@ def display_tenants(manager):
                 month_year = f"{transfer.settlement_month}/{transfer.settlement_year}" if transfer.settlement_month and transfer.settlement_year else "N/A"
                 print(f"      • {format_currency(transfer.amount_pln):>15}  Date: {transfer.date}  Period: {month_year}")
 
+def display_settlement(manager, apartment_key: str, year: int, month: int):
+    settlement = manager.get_settlement(apartment_key, year, month)
+    if settlement is None:
+        print(f"Nie znaleziono mieszkania '{apartment_key}'")
+        return
+    print_section_header(f"ROZLICZENIE {apartment_key} {month:02d}/{year}")
+    print(f"   Koszty mieszkania: {format_currency(settlement.total_due_pln)}")
+    print_subsection_header("Lokatorzy")
+    for ts in manager.create_tenants_settlements(settlement):
+        print(f"      • {ts.tenant:<20} {format_currency(ts.total_due_pln):>15}")
 
+
+if __name__ == '__main__':
+    manager = Manager(Parameters())
+    if len(sys.argv) == 4:
+        try:
+            display_settlement(manager, sys.argv[1], int(sys.argv[2]), int(sys.argv[3]))
+        except ValueError as e:
+            print(f"Błąd: {e}\nUżycie: python main.py <apartment_key> <rok> <miesiąc>")
+            sys.exit(1)
+    elif len(sys.argv) == 1:
+        display_apartments(manager)
+        display_tenants(manager)
+    else:
+        print("Użycie: python main.py <apartment_key> <rok> <miesiąc>")
+        sys.exit(1)
 if __name__ == '__main__':
     parameters = Parameters()
     manager = Manager(parameters)

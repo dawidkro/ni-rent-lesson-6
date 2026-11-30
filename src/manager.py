@@ -71,4 +71,16 @@ class Manager:
             )
         for tenant in tenants_in_apartment ] 
     
-    
+    def get_debtors(self, apartment_key: str, year: int, month: int) -> List[str]:
+        if month < 1 or month > 12:
+            raise ValueError("Month must be between 1 and 12")
+        debtors = []
+        for tenant_key, tenant in self.tenants.items():
+            if tenant.apartment != apartment_key:
+                continue
+            paid = sum(t.amount_pln for t in self.transfers
+                       if t.tenant == tenant_key
+                       and t.settlement_year == year and t.settlement_month == month)
+            if paid < tenant.rent_pln:
+                debtors.append(tenant.name)
+        return debtors
